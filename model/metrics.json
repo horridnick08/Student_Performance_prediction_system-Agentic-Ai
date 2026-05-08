@@ -1,0 +1,22 @@
+{
+  "random_forest": {
+    "accuracy": 0.855,
+    "f1_score": 0.8548
+  },
+  "logistic_regression": {
+    "accuracy": 0.885,
+    "f1_score": 0.885
+  },
+  "feature_names": [
+    "age",
+    "gender",
+    "attendance",
+    "study_hours",
+    "previous_marks",
+    "assignment_score",
+    "internal_test_score",
+    "participation_level",
+    "parent_education",
+    "absence_count"
+  ]
+}

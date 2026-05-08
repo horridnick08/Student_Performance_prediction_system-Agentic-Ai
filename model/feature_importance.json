@@ -1,0 +1,12 @@
+{
+  "attendance": 0.2438,
+  "study_hours": 0.1783,
+  "absence_count": 0.1526,
+  "previous_marks": 0.1486,
+  "assignment_score": 0.1112,
+  "internal_test_score": 0.0984,
+  "participation_level": 0.037,
+  "parent_education": 0.0134,
+  "age": 0.0129,
+  "gender": 0.0038
+}

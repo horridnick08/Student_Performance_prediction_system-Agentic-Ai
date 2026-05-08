@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}StudyBuddy — Study Timer{% endblock %}
+{% block content %}
+<div class="page-header animate-in">
+  <h1>&#9201; Study Timer</h1>
+  <p>Focus. Study. Grow.</p>
+</div>
+
+<div class="study-layout">
+  <!-- Timer Card -->
+  <div class="glass-card timer-card no-hover animate-in ad1">
+    <div class="timer-subject-sel">
+      <label>Subject</label>
+      <select id="timerSubject" class="timer-select"></select>
+    </div>
+    <div class="timer-mode-sel">
+      <button class="mode-btn active" data-min="25" onclick="setMode(this)">25 min</button>
+      <button class="mode-btn" data-min="50" onclick="setMode(this)">50 min</button>
+      <button class="mode-btn" data-min="0" onclick="setMode(this)">Stopwatch</button>
+    </div>
+    <div class="timer-display" id="timerDisplay">25:00</div>
+    <div class="timer-status" id="timerStatus">Ready to focus</div>
+    <div class="timer-controls">
+      <button class="btn btn-primary btn-lg" id="btnStart" onclick="toggleTimer()">&#9654; Start</button>
+      <button class="btn btn-secondary" id="btnReset" onclick="resetTimer()">Reset</button>
+      <button class="btn btn-secondary" id="btnFullscreen" onclick="enterFullscreen()">&#9974; Fullscreen</button>
+    </div>
+    <div class="pomodoro-info" id="pomodoroInfo">
+      <span>Pomodoro: <strong id="pomCount">0</strong> sessions</span>
+      <span class="pom-break" id="pomBreak" style="display:none">&#9749; Break time! 5 min rest</span>
+    </div>
+  </div>
+
+  <!-- Today's Sessions -->
+  <div class="glass-card no-hover animate-in ad2">
+    <h3 class="section-title">Today's Sessions</h3>
+    <div id="todaySessions" class="session-list">
+      <p class="muted">No sessions yet today.</p>
+    </div>
+    <div class="today-chart-wrap">
+      <canvas id="weekChart" height="160"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/study.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}StudyBuddy — Progress{% endblock %}
+{% block content %}
+<div class="page-header animate-in">
+  <h1>&#128200; Progress &amp; Insights</h1>
+  <p>Track your improvement over time</p>
+  <h2 id="totalStudyHours" style="margin-top: 10px; color: var(--primary);">Total Study Hours: --h</h2>
+</div>
+
+<!-- Weekly Report Card -->
+<div class="glass-card report-card no-hover animate-in ad1">
+  <h3>Weekly Report</h3>
+  <div class="report-stats" id="reportStats">
+    <div class="rs"><div class="rs-val" id="rpHours">0h</div><div class="rs-lbl">This Week</div></div>
+    <div class="rs"><div class="rs-val" id="rpChange">--</div><div class="rs-lbl">vs Last Week</div></div>
+    <div class="rs"><div class="rs-val" id="rpStrongest">--</div><div class="rs-lbl">Strongest</div></div>
+    <div class="rs"><div class="rs-val" id="rpWeakest">--</div><div class="rs-lbl">Needs Work</div></div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="charts-grid">
+  <div class="glass-card chart-card no-hover animate-in ad2">
+    <h3>Marks Trend</h3>
+    <div class="chart-container"><canvas id="marksChart"></canvas></div>
+  </div>
+  <div class="glass-card chart-card no-hover animate-in ad3">
+    <h3>Study Hours (This Week)</h3>
+    <div class="chart-container"><canvas id="studyChart"></canvas></div>
+  </div>
+</div>
+
+<!-- Subject Comparison Cards -->
+<h2 class="section-title animate-in ad3">Subject Comparison</h2>
+<div class="comparison-grid" id="compGrid"></div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/progress.js') }}"></script>
+{% endblock %}

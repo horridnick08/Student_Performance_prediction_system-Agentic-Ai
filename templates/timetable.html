@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}StudyBuddy — Timetable{% endblock %}
+{% block content %}
+<div class="page-header animate-in">
+  <h1>&#128197; Weekly Planner</h1>
+  <p>Organize your study week</p>
+</div>
+<div class="tt-actions animate-in ad1">
+  <button class="btn btn-primary" onclick="openTTModal()">&#10010; Add Time Slot</button>
+</div>
+<div class="tt-grid animate-in ad2" id="ttGrid">
+  <div class="tt-day" data-day="0"><div class="tt-day-label">Mon</div><div class="tt-slots" id="ttDay0"></div></div>
+  <div class="tt-day" data-day="1"><div class="tt-day-label">Tue</div><div class="tt-slots" id="ttDay1"></div></div>
+  <div class="tt-day" data-day="2"><div class="tt-day-label">Wed</div><div class="tt-slots" id="ttDay2"></div></div>
+  <div class="tt-day" data-day="3"><div class="tt-day-label">Thu</div><div class="tt-slots" id="ttDay3"></div></div>
+  <div class="tt-day" data-day="4"><div class="tt-day-label">Fri</div><div class="tt-slots" id="ttDay4"></div></div>
+  <div class="tt-day" data-day="5"><div class="tt-day-label">Sat</div><div class="tt-slots" id="ttDay5"></div></div>
+  <div class="tt-day" data-day="6"><div class="tt-day-label">Sun</div><div class="tt-slots" id="ttDay6"></div></div>
+</div>
+<!-- Modal -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="closeTTModal()"></div>
+<div class="modal" id="ttModal">
+  <h3>Add Time Slot</h3>
+  <div class="form-group"><label>Day</label>
+    <select id="ttDaySelect">
+      <option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option>
+      <option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option>
+    </select>
+  </div>
+  <div class="form-group"><label>Start Time</label><input type="time" id="ttStart" value="17:00"></div>
+  <div class="form-group"><label>End Time</label><input type="time" id="ttEnd" value="18:00"></div>
+  <div class="form-group"><label>Subject</label><input id="ttSubject" placeholder="e.g. Mathematics"></div>
+  <div class="modal-actions">
+    <button class="btn btn-secondary" onclick="closeTTModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="saveTT()">Add</button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/timetable.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}StudyBuddy — Predict{% endblock %}
+{% block content %}
+<div class="page-header animate-in">
+  <h1>&#127919; Performance Predictor</h1>
+  <p>See your expected marks based on your study data</p>
+</div>
+
+<div class="predict-layout">
+  <div class="glass-card no-hover animate-in ad1">
+    <h3>Enter Your Details</h3>
+    <form id="predictForm" class="form-grid" onsubmit="return runPredict(event)">
+      <div class="form-group" style="grid-column: 1 / -1"><label>Subject Name</label><input type="text" id="pSubject" placeholder="e.g. Mathematics" required></div>
+      <div class="form-group"><label>Attendance (%)</label><input type="number" id="pAtt" value="75" min="0" max="100"></div>
+      <div class="form-group"><label>Study Hours / Week</label><input type="number" id="pStudy" value="15" min="0" max="50"></div>
+      
+      <div class="form-section-title" style="margin-top: 10px;">Test Scores</div>
+      <div id="dynamicTests" style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px;">
+        <div class="form-group test-entry">
+          <label>Test 1</label>
+          <div style="display:flex; gap:8px; align-items:center">
+            <input type="number" class="test-obt" value="60" min="0" style="flex:1" placeholder="Obtained" required>
+            <span style="color:var(--text-muted)">out of</span>
+            <input type="number" class="test-max" value="100" min="1" style="flex:1" placeholder="Total" required>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="this.parentElement.parentElement.remove()" style="display:none">&times;</button>
+          </div>
+        </div>
+        <div class="form-group test-entry">
+          <label>Test 2</label>
+          <div style="display:flex; gap:8px; align-items:center">
+            <input type="number" class="test-obt" value="65" min="0" style="flex:1" placeholder="Obtained" required>
+            <span style="color:var(--text-muted)">out of</span>
+            <input type="number" class="test-max" value="100" min="1" style="flex:1" placeholder="Total" required>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="this.parentElement.parentElement.remove()">&times;</button>
+          </div>
+        </div>
+      </div>
+      <div style="grid-column: 1 / -1; text-align: left;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="addTest()">+ Add Another Test</button>
+      </div>
+      
+      <div class="form-group"><label>Assignment Score</label><div style="display:flex; gap:8px; align-items:center"><input type="number" id="pAssign" value="60" min="0" style="flex:1" placeholder="Obtained" required><span style="color:var(--text-muted)">out of</span><input type="number" id="pAssignMax" value="100" min="1" style="flex:1" placeholder="Total" required></div></div>
+      <div class="form-group"><label>Internal Test Score</label><div style="display:flex; gap:8px; align-items:center"><input type="number" id="pInternal" value="55" min="0" style="flex:1" placeholder="Obtained" required><span style="color:var(--text-muted)">out of</span><input type="number" id="pInternalMax" value="100" min="1" style="flex:1" placeholder="Total" required></div></div>
+      <div class="form-group" style="grid-column: 1 / -1"><label>Expected Upcoming Test Total Marks (Optional)</label><input type="number" id="pUpcomingTotal" min="1" placeholder="e.g. 60 (Optional for raw marks conversion)"></div>
+
+      <div class="form-actions"><button type="submit" class="btn btn-primary btn-lg">&#127919; Predict</button></div>
+    </form>
+  </div>
+
+  <div class="glass-card no-hover predict-result animate-in ad2" id="predictResult" style="display:none">
+    <h3>Your Expected Performance</h3>
+    <div class="pred-range" id="predRange">--</div>
+    <div class="pred-msg" id="predMsg" style="margin-top: 10px; font-size: 1.1rem; color: var(--text-muted); text-align: center;">--</div>
+    <div class="pred-outlook" id="predOutlook" style="margin-top: 15px;">--</div>
+    <div class="pred-tips" id="predTips"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let testCount = 2;
+function addTest() {
+  testCount++;
+  const div = document.createElement('div');
+  div.className = 'form-group test-entry';
+  div.innerHTML = `
+    <label>Test ${testCount}</label>
+    <div style="display:flex; gap:8px; align-items:center">
+      <input type="number" class="test-obt" min="0" style="flex:1" placeholder="Obtained" required>
+      <span style="color:var(--text-muted)">out of</span>
+      <input type="number" class="test-max" value="100" min="1" style="flex:1" placeholder="Total" required>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="this.parentElement.parentElement.remove()">&times;</button>
+    </div>
+  `;
+  document.getElementById('dynamicTests').appendChild(div);
+}
+
+async function runPredict(e){
+  e.preventDefault();
+  showLoading('Analyzing...');
+  
+  const tests = Array.from(document.querySelectorAll('.test-entry')).map(t => {
+    return {
+      obtained: parseFloat(t.querySelector('.test-obt').value),
+      max: parseFloat(t.querySelector('.test-max').value)
+    };
+  });
+
+  const r=await fetch('/api/predict-subject',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    subject: document.getElementById('pSubject').value,
+    attendance:document.getElementById('pAtt').value,
+    study_hours:document.getElementById('pStudy').value,
+    tests: tests,
+    assignment_score:document.getElementById('pAssign').value,
+    assignment_score_max:document.getElementById('pAssignMax').value,
+    internal_test:document.getElementById('pInternal').value,
+    internal_test_max:document.getElementById('pInternalMax').value
+  })});
+  const d=await r.json();hideLoading();
+  if(!d.success){alert(d.error);return false;}
+  
+  const box = document.getElementById('predictResult');
+  box.style.display = 'block';
+  
+  const expectedLowPct = d.expected_range[0];
+  const expectedHighPct = d.expected_range[1];
+  let rangeText = `${expectedLowPct}% – ${expectedHighPct}%`;
+  
+  const upcomingTotal = document.getElementById('pUpcomingTotal').value;
+  if (upcomingTotal && !isNaN(upcomingTotal) && upcomingTotal > 0) {
+    const marksLow = Math.round((expectedLowPct / 100) * upcomingTotal);
+    const marksHigh = Math.round((expectedHighPct / 100) * upcomingTotal);
+    rangeText += ` ≈ ${marksLow} – ${marksHigh} marks`;
+  }
+  
+  document.getElementById('predRange').textContent = rangeText;
+  
+  const subj = document.getElementById('pSubject').value;
+  document.getElementById('predMsg').textContent = `Based on your current performance in ${subj}, you can score approximately ${rangeText} if you continue this effort.`;
+  
+  const ol=document.getElementById('predOutlook');ol.textContent=d.outlook;
+  ol.className='pred-outlook '+d.outlook.toLowerCase().replace(/ /g,'-');
+  document.getElementById('predTips').innerHTML=d.tips.map(t=>'<div class="pred-tip">&#128161; '+t+'</div>').join('');
+  return false;
+}
+</script>
+{% endblock %}

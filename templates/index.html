@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}StudyBuddy — Dashboard{% endblock %}
+{% block content %}
+<!-- Header -->
+<div class="dash-header animate-in">
+  <div>
+    <h1 class="greeting" id="greeting">Good evening</h1>
+    <p class="date-label" id="dateLabel"></p>
+  </div>
+  <div class="streak-badge glass-card" id="streakBadge">
+    <span class="streak-fire">&#128293;</span>
+    <span class="streak-count" id="streakCount">0</span>
+    <span class="streak-label">day streak</span>
+  </div>
+</div>
+
+<!-- Goal Ring + Quick Stats -->
+<div class="top-row">
+  <div class="glass-card goal-ring-card animate-in ad1">
+    <div class="goal-ring" id="goalRing" style="--pct:0">
+      <div class="goal-ring-inner">
+        <span class="goal-pct" id="goalPct">0%</span>
+        <span class="goal-sub">of daily goal</span>
+      </div>
+    </div>
+    <div class="goal-info">
+      <span id="goalDone">0h 0m</span> / <span id="goalTarget">3h</span>
+      <button class="btn btn-sm btn-secondary" onclick="promptGoal()">Set Goal</button>
+    </div>
+  </div>
+  <div class="quick-stats">
+    <div class="glass-card qs animate-in ad2"><div class="qs-val" id="qsSubjects">0</div><div class="qs-lbl">Subjects</div></div>
+    <div class="glass-card qs animate-in ad3"><div class="qs-val" id="qsHours">0h</div><div class="qs-lbl">Total Study</div></div>
+    <div class="glass-card qs animate-in ad4"><div class="qs-val" id="qsConsistency">0%</div><div class="qs-lbl">Weekly Consistency</div></div>
+    <div class="glass-card qs animate-in ad1"><div class="qs-val" id="qsBadges">0</div><div class="qs-lbl">Badges Earned</div></div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="quick-actions animate-in ad2">
+  <a href="/study" class="btn btn-primary">&#9201; Start Study</a>
+  <button class="btn btn-secondary" onclick="openAddMarks()">&#128203; Add Marks</button>
+  <button class="btn btn-secondary" onclick="openAddSubject()">&#10010; Add Subject</button>
+</div>
+
+<!-- Subject Performance Cards -->
+<h2 class="section-title animate-in ad2">Your Subjects</h2>
+<div class="subjects-grid" id="subjectsGrid">
+  <div class="glass-card empty-state" id="noSubjects" style="grid-column:1/-1;display:none;">
+    <p>No subjects yet. Add your first subject to get started!</p>
+    <button class="btn btn-primary" onclick="openAddSubject()" style="margin-top:12px">&#10010; Add Subject</button>
+  </div>
+</div>
+
+<!-- Insights -->
+<h2 class="section-title animate-in ad3">Smart Insights</h2>
+<div class="insights-list" id="insightsList">
+  <div class="glass-card empty-state"><p>Add subjects and study to see insights here.</p></div>
+</div>
+
+<!-- Upcoming Today -->
+<h2 class="section-title animate-in ad4">Today's Schedule</h2>
+<div id="upcomingList" class="upcoming-list">
+  <div class="glass-card empty-state"><p>No schedule for today. <a href="/timetable">Plan your day</a></p></div>
+</div>
+
+<!-- Badges -->
+<h2 class="section-title animate-in ad4">Badges</h2>
+<div class="badges-grid" id="badgesGrid">
+  <div class="glass-card empty-state" style="grid-column:1/-1"><p>Complete study sessions to earn badges!</p></div>
+</div>
+
+<!-- Modals -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="closeModal()"></div>
+<div class="modal" id="addSubjectModal">
+  <h3>Add Subject</h3>
+  <div class="form-group"><label>Subject Name</label><input id="subNameInput" placeholder="e.g. Mathematics"></div>
+  <div class="form-group"><label>Color</label><input type="color" id="subColorInput" value="#7c3aed"></div>
+  <div class="modal-actions">
+    <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="saveSubject()">Add</button>
+  </div>
+</div>
+<div class="modal" id="addMarksModal">
+  <h3>Add Test Score</h3>
+  <div class="form-group"><label>Subject</label><select id="markSubjectSelect"></select></div>
+  <div class="form-group"><label>Score</label><input type="number" id="markScore" placeholder="e.g. 78" min="0" max="100"></div>
+  <div class="form-group"><label>Max Score</label><input type="number" id="markMax" value="100" min="1"></div>
+  <div class="form-group"><label>Test Name</label><input id="markName" placeholder="e.g. Mid-term"></div>
+  <div class="modal-actions">
+    <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="saveMark()">Save</button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const BADGE_ICONS={star:'&#11088;',fire:'&#128293;',trophy:'&#127942;',crown:'&#128081;',zap:'&#9889;',books:'&#128218;',chart:'&#128200;'};
+
+document.addEventListener('DOMContentLoaded',()=>{
+  const h=new Date().getHours();
+  document.getElementById('greeting').textContent=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  document.getElementById('dateLabel').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  loadDashboard();
+});
+
+async function loadDashboard(){
+  const r=await fetch('/api/dashboard');const d=(await r.json());
+  if(!d.success)return;
+
+  // Streak
+  document.getElementById('streakCount').textContent=d.streak;
+
+  // Goal ring
+  document.getElementById('goalRing').style.setProperty('--pct',d.goal.pct);
+  document.getElementById('goalPct').textContent=d.goal.pct+'%';
+  const dm=Math.floor(d.goal.done_sec/60); document.getElementById('goalDone').textContent=Math.floor(dm/60)+'h '+dm%60+'m';
+  document.getElementById('goalTarget').textContent=d.goal.target_min>=60?Math.floor(d.goal.target_min/60)+'h'+(d.goal.target_min%60?(' '+d.goal.target_min%60+'m'):''):d.goal.target_min+'m';
+
+  // Quick stats
+  document.getElementById('qsSubjects').textContent=d.subjects.length;
+  const totH=d.subjects.reduce((a,s)=>a+s.total_study_sec,0);
+  document.getElementById('qsHours').textContent=Math.floor(totH/3600)+'h';
+  document.getElementById('qsConsistency').textContent=d.consistency+'%';
+  document.getElementById('qsBadges').textContent=d.badges.length;
+
+  // Subject cards
+  const grid=document.getElementById('subjectsGrid');
+  const ns=document.getElementById('noSubjects');
+  grid.innerHTML='';
+  if(!d.subjects.length){grid.appendChild(ns);ns.style.display='block';return;}
+  d.subjects.forEach(s=>{
+    const marks=s.marks;const lastM=marks.length?marks[marks.length-1]:null;
+    const prevM=marks.length>=2?marks[marks.length-2]:null;
+    let change='',cls='';
+    if(lastM&&prevM){
+      const c=((lastM.score/lastM.max_score)-(prevM.score/prevM.max_score))*100;
+      change=c>=0?'+'+c.toFixed(1)+'%':c.toFixed(1)+'%';
+      cls=c>=0?'up':'down';
+    }
+    const hrs=Math.floor(s.total_study_sec/3600);const mins=Math.floor((s.total_study_sec%3600)/60);
+    grid.innerHTML+=`<div class="glass-card subject-card" style="border-left:4px solid ${s.color}">
+      <div class="sc-header"><span class="sc-name">${s.name}</span><button class="sc-del" onclick="delSubject(${s.id})">&times;</button></div>
+      <div class="sc-marks">${lastM?Math.round(lastM.score/lastM.max_score*100)+'%':'--'}</div>
+      <div class="sc-change ${cls}">${change||'No tests yet'}</div>
+      <div class="sc-study">${hrs}h ${mins}m studied</div>
+    </div>`;
+  });
+
+  // Insights
+  const il=document.getElementById('insightsList');
+  if(d.insights.length){
+    il.innerHTML=d.insights.map(i=>`<div class="glass-card insight-card ${i.type}"><span class="insight-icon">${i.type==='positive'?'&#10003;':i.type==='warning'?'&#9888;':'&#128161;'}</span><span>${i.text}</span></div>`).join('');
+  }
+
+  // Upcoming
+  const ul=document.getElementById('upcomingList');
+  if(d.upcoming.length){
+    ul.innerHTML=d.upcoming.map(e=>`<div class="glass-card upcoming-entry"><span class="ue-time">${e.start_time} - ${e.end_time}</span><span class="ue-subj">${e.subject_name}</span></div>`).join('');
+  }
+
+  // Badges
+  const bg=document.getElementById('badgesGrid');
+  if(d.badges.length){
+    bg.innerHTML=d.badges.map(b=>`<div class="glass-card badge-card"><div class="badge-icon">${BADGE_ICONS[b.icon]||'&#11088;'}</div><div class="badge-title">${b.title}</div><div class="badge-desc">${b.desc}</div></div>`).join('');
+  }
+}
+
+// Modals
+function openAddSubject(){document.getElementById('modalBackdrop').classList.add('active');document.getElementById('addSubjectModal').classList.add('active');}
+function openAddMarks(){
+  document.getElementById('modalBackdrop').classList.add('active');document.getElementById('addMarksModal').classList.add('active');
+  fetch('/api/subjects').then(r=>r.json()).then(d=>{
+    const sel=document.getElementById('markSubjectSelect');sel.innerHTML=d.subjects.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  });
+}
+function closeModal(){document.querySelectorAll('.modal,.modal-backdrop').forEach(e=>e.classList.remove('active'));}
+
+async function saveSubject(){
+  const n=document.getElementById('subNameInput').value.trim();if(!n)return alert('Enter name');
+  const c=document.getElementById('subColorInput').value;
+  await fetch('/api/subjects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,color:c})});
+  closeModal();document.getElementById('subNameInput').value='';loadDashboard();
+}
+async function saveMark(){
+  const sid=document.getElementById('markSubjectSelect').value;
+  const sc=document.getElementById('markScore').value;if(!sc)return alert('Enter score');
+  await fetch('/api/marks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subject_id:sid,score:parseFloat(sc),max_score:parseFloat(document.getElementById('markMax').value||100),test_name:document.getElementById('markName').value||'Test'})});
+  closeModal();loadDashboard();
+}
+async function delSubject(id){if(!confirm('Delete this subject and all its data?'))return;await fetch('/api/subjects/'+id,{method:'DELETE'});loadDashboard();}
+function promptGoal(){
+  const m=prompt('Daily study goal (minutes):','180');if(!m)return;
+  fetch('/api/goals',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_minutes:parseInt(m)})}).then(()=>loadDashboard());
+}
+</script>
+{% endblock %}
