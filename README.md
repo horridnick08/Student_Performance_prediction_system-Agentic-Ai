@@ -4,7 +4,7 @@ Your personal study productivity app with timer, tracking, and smart insights.
 
 ## Features
 
-- **Pomodoro Study Timer** — 25/50 min focus + 5 min break, auto-switch
+- Pomodoro Study Timer — 25/50 min focus + 5 min break, auto-switch
 - **Fullscreen Focus Mode** — Distraction-free, minimal UI
 - **Subject Tracking** — Add subjects, log test scores
 - **Weekly Timetable** — Plan your study week
